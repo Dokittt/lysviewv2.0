@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Lysview - builds the car app.
+
+  python build.py            build/pkg: the app folder as it sits on the unit
+  python build.py usb <XX>   the same, then build/usb: the VBF for a USB stick. XX: two capital letters,
+                             higher than any that were installed before
+
+Needs `pip install ziglang pillow certifi`."""
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+import certifi
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "ihu"))
+import manifest  # noqa: E402
+import toolchain  # noqa: E402
+
+SDK = os.path.join(HERE, "ihu", "openihu")
+OUT = os.path.join(HERE, "build")
+PKG = os.path.join(OUT, "pkg")
+CONF = manifest.read_conf(os.path.join(HERE, "app.conf"))
+
+
+def compile_all(cc, flags, sources, objdir):
+    """compiles all of them, several at a time; returns the objects"""
+    def one(src):
+        obj = os.path.join(objdir, os.path.splitext(os.path.basename(src))[0] + ".o")
+        r = subprocess.run(cc + flags + ["-c", "-o", obj, src], capture_output=True, text=True)
+        return obj, r.returncode, r.stderr.strip()
+    with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+        done = list(pool.map(one, sources))
+    for _, _, said in done:
+        if said: print(said)
+    if any(bad for _, bad, _ in done):
+        sys.exit("FAILED")
+    return [obj for obj, _, _ in done]
+
+
+def program():
+    """Lysview.exe, the window, Web.exe, the browser, and Auto.exe, Android Auto"""
+    tc = toolchain.Ihu(SDK, OUT)
+    view, web = os.path.join(HERE, "view"), os.path.join(HERE, "web")
+    tc.imports("coredll", [os.path.join(SDK, "spec", "coredll.spec"), os.path.join(view, "coredll_more.spec")])
+    flags = tc.cflags + ["-Wall", "-Wextra", "-Wframe-larger-than=3900", "-I" + os.path.join(HERE, "ihu", "libc"), "-ffile-prefix-map=%s=." % HERE, '-DAPP_VERSION="%s"' % CONF["VersionName"]]
+    exes = []
+    # FFmpeg's H.264 decoder for CarPlay's map behind the wheel, unchanged, and what stands in for the rest of FFmpeg. Its files are those Auto.exe uses too
+    soft, ff = os.path.join(HERE, "h264"), os.path.join(HERE, "auto", "third_party", "ffmpeg")
+    decoder = [f for f in sorted(glob.glob(ff + "/lib*/*.c") + glob.glob(ff + "/lib*/arm/*.[cS]")) if not f.endswith(("_template.c", "/neon.S", "/asm.S"))] + [os.path.join(soft, "decoder.c"), os.path.join(soft, "back.S")]
+    objdir = os.path.join(OUT, "h264")
+    shutil.rmtree(objdir, ignore_errors=True); os.makedirs(objdir)
+    decoder = compile_all(tc.cc, ["-I" + soft, "-I" + os.path.join(soft, "libc"), "-I" + ff] + [f for f in flags if not f.startswith("-W")]
+                          + "-w -std=c11 -fno-math-errno -ffunction-sections -fdata-sections -DHAVE_AV_CONFIG_H -mfpu=neon".split(), decoder, objdir)
+    for exe, folder, libs, more in ((CONF["ViewProcess"], view, "qt", [os.path.join(web, "firewall.c"), os.path.join(web, "certificates.c")]), ("Web.exe", web, "webqt", [os.path.join(view, "util.c")])):
+        tc.cxx_imports(libs, os.path.join(folder, "qt.imports"))
+        objdir = os.path.join(OUT, os.path.basename(folder))
+        shutil.rmtree(objdir, ignore_errors=True)
+        os.makedirs(objdir)
+        neon = glob.glob(folder + "/convert.c")
+        c = compile_all(tc.cc, flags, sorted(set(glob.glob(folder + "/*.c")) - set(neon)) + more, objdir)
+        if neon: c += compile_all(tc.cc, flags + ["-mfpu=neon"], neon, objdir)
+        cxx = compile_all(tc.cxx, flags + tc.cxxflags, sorted(glob.glob(folder + "/*.cpp")), objdir)
+        exes.append(tc.link(exe, c + cxx + (decoder if folder == view else []), ["coredll", libs]))
+    return exes + [auto_program()]
+
+
+# Auto.exe, from auto/: the lists and flags are those of Android Auto+'s build.py
+BR_FLAGS = "-w -DBR_USE_WIN32_RAND=0 -DBR_USE_WIN32_TIME=0 -DBR_USE_UNIX_TIME=0 -DBR_USE_URANDOM=0 -DBR_USE_GETENTROPY=0 -DBR_LE_UNALIGNED=0 -DBR_BE_UNALIGNED=0".split()
+FF_FLAGS = "-w -std=c11 -fno-math-errno -fbuiltin -ffunction-sections -fdata-sections -DHAVE_AV_CONFIG_H -mfpu=neon".split()
+FF_C = "cabac golomb h2645_parse h2645_vui h2645data h264_cabac h264_cavlc h264_direct h264_loopfilter h264_mb h264_parse h264_picture h264_ps h264_refs h264_slice " \
+       "h264chroma h264data h264dec h264dsp h264idct h264pred h264qpel mathtables refstruct startcode vlc videodsp".split()
+FF_ARM = "h264chroma_init_arm.c h264cmc_neon.S h264dsp_init_arm.c h264dsp_neon.S h264idct_neon.S h264pred_init_arm.c h264pred_neon.S h264qpel_init_arm.c " \
+         "h264qpel_neon.S hpeldsp_neon.S videodsp_armv5te.S videodsp_init_arm.c videodsp_init_armv5te.c".split()
+
+
+def auto_program():
+    """Auto.exe, Android Auto: a program of its own, under a licence of its own"""
+    auto, out = os.path.join(HERE, "auto"), os.path.join(OUT, "auto")
+    br, ff, port = (os.path.join(auto, *p) for p in (("third_party", "bearssl"), ("third_party", "ffmpeg"), ("port", "h264")))
+    lib = os.path.join(ff, "libavcodec")
+    tc = toolchain.Ihu(SDK, out)
+    tc.imports("coredll", [os.path.join(SDK, "spec", "coredll.spec"), os.path.join(auto, "port", "coredll_auto.spec")])
+    base = tc.cflags + ["-ffile-prefix-map=%s=." % HERE]
+    own = base + ["-Wall", "-Wextra", "-Wframe-larger-than=3900", '-DAPP_VERSION="3.1.0"'] + ["-I" + d for d in (os.path.join(HERE, "ihu", "libc"), auto, os.path.join(auto, "core"), os.path.join(br, "inc"))]
+    decoder = [os.path.join(lib, n + ".c") for n in FF_C] + [os.path.join(ff, "libavutil", n) for n in ("log2_tab.c", "reverse.c")] + \
+              [os.path.join(lib, "arm", n) for n in FF_ARM] + [os.path.join(port, n) for n in ("h264.c", "arm.S")]
+    source, neon = os.path.join(auto, "src"), os.path.join(auto, "src", "convert.c")
+    objects = []
+    for name, flags, files in (
+            ("br", base + BR_FLAGS + ["-I" + os.path.join(HERE, "ihu", "libc"), "-I" + os.path.join(br, "inc"), "-I" + os.path.join(br, "src")], glob.glob(os.path.join(br, "src", "**", "*.c"), recursive=True)),
+            ("ff", base + FF_FLAGS + ["-I" + port, "-I" + os.path.join(port, "libc"), "-I" + ff], decoder),
+            ("core", own, glob.glob(os.path.join(auto, "core", "*.c"))),
+            ("neon", own + ["-mfpu=neon"], [neon]),
+            ("src", own, set(glob.glob(os.path.join(source, "*.c"))) - {neon})):
+        folder = os.path.join(out, name)
+        if name in ("br", "ff") and os.path.isdir(folder) and len(glob.glob(folder + "/*.o")) == len(files):      # other people's code: once
+            objects += sorted(glob.glob(folder + "/*.o")); continue
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        objects += compile_all(tc.cc, flags, sorted(files), folder)
+    return tc.link("Auto.exe", objects, ["coredll"])
+
+
+def curve(*points, steps=24):
+    """a smooth line through the points (Catmull-Rom)"""
+    p, out = [points[0], *points, points[-1]], []
+    for i in range(1, len(p) - 2):
+        for n in range(steps):
+            t = n / steps
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3) for a, b, c, e in zip(p[i - 1], p[i], p[i + 1], p[i + 2])))
+    return out + [points[-1]]
+
+
+def icon(side, share):
+    """the app: a car from the front, in white on glossy black. share: how much of the canvas it takes"""
+    k, n = 8, 128
+    edge = Image.new("L", (n * k, n * k))
+    ImageDraw.Draw(edge).rounded_rectangle([0, 0, n * k - 1, n * k - 1], 30 * k, fill=255)
+    down = Image.linear_gradient("L").resize((n * k, n * k))
+    pic = Image.composite(Image.new("RGB", down.size, "#141416"), Image.new("RGB", down.size, "#77777d"), down.point(lambda v: min(255, v * 2))).convert("RGBA")
+    d = ImageDraw.Draw(pic)
+    d.polygon([(x * k, y * k) for x, y in curve((0, 62), (64, 70), (128, 62)) + [(128, 128), (0, 128)]], fill="#111113")      # the shine ends here
+    big = lambda *p: [(x * k, y * k) for x, y in p]
+    both = lambda *p: list(p) + [(128 - x, y) for x, y in reversed(p)]
+    white = "#ffffff"
+    d.polygon(big(*both((28, 64), (36, 57), (44, 38), (50, 34))), fill=white)                       # roof and pillars
+    d.polygon(big(*both((42, 56), (49, 40), (52, 39))), fill="#38383c")                             # windscreen
+    for m in (lambda x: x, lambda x: 128 - x): d.polygon(big(*[(m(x), y) for x, y in ((21, 49), (32, 49), (35, 57), (24, 56))]), fill=white)      # mirrors
+    d.rounded_rectangle([24 * k, 57 * k, 104 * k, 88 * k], 9 * k, fill=white)
+    for x in (27, 86): d.rounded_rectangle([x * k, 80 * k, (x + 15) * k, 97 * k], 4 * k, fill=white)      # tyres
+    for m in (lambda x: x, lambda x: 128 - x): d.polygon(big(*[(m(x), y) for x, y in ((30, 64), (46, 69), (44, 74), (32, 72))]), fill="#111113")      # lamps
+    d.rounded_rectangle([50 * k, 69 * k, 78 * k, 74 * k], 2 * k, fill="#111113")
+    d.rounded_rectangle([42 * k, 79 * k, 86 * k, 83 * k], 2 * k, fill="#111113")
+    pic.putalpha(edge)
+    inner = round(side * share)
+    canvas = Image.new("RGBA", (side, side))
+    canvas.paste(pic.resize((inner, inner), Image.LANCZOS), ((side - inner) // 2,) * 2)
+    return canvas
+
+
+def package():
+    exes = program()
+    shutil.rmtree(PKG, ignore_errors=True)
+    shutil.copytree(os.path.join(HERE, "qml"), os.path.join(PKG, "qml"))
+    for name, side, share in (("app_pane", 84, 0.68), ("icon", 84, 0.68), ("mini", 80, 0.8), ("tile_icon", 176, 0.8)):
+        icon(side, share).save(os.path.join(PKG, name + ".png"))
+    for path in glob.glob(os.path.join(HERE, "art", "icons", "*.png")):      # white, and dark for the day
+        line, name = Image.open(path).convert("RGBA"), os.path.basename(path)[:-4]
+        line.save(os.path.join(PKG, "qml", name + ".png"))
+        day = Image.new("RGBA", line.size, "#14161a"); day.putalpha(line.getchannel("A")); day.save(os.path.join(PKG, "qml", name + "-day.png"))
+    for exe in exes:
+        shutil.copy(exe, PKG)
+    shutil.copytree(os.path.join(HERE, "auto", "assets"), os.path.join(PKG, "auto"))
+    shutil.copy(os.path.join(HERE, "view", "gauge.png"), PKG)      # the letters of view/gauge.c
+    shutil.copy(certifi.where(), os.path.join(PKG, "ca.pem"))      # Mozilla's list of who may vouch for a web site
+    os.makedirs(os.path.join(PKG, "licenses"))
+    shutil.copy(os.path.join(HERE, "LICENSE"), os.path.join(PKG, "licenses", "GPL-2.0.txt"))
+    shutil.copy(os.path.join(HERE, "ihu", "openihu", "LICENSE"), os.path.join(PKG, "licenses", "openihu.txt"))
+    shutil.copy(os.path.join(HERE, "NOTICE.txt"), os.path.join(PKG, "licenses"))
+    shutil.copy(os.path.join(HERE, "auto", "LICENSE"), os.path.join(PKG, "licenses", "GPL-3.0 (Auto.exe).txt"))
+    shutil.copy(os.path.join(HERE, "auto", "THIRD-PARTY.md"), os.path.join(PKG, "licenses", "Auto.exe third party.md"))
+    for part, name in (("bearssl", "LICENSE.txt"), ("ffmpeg", "COPYING.LGPLv2.1"), ("ffmpeg", "CREDITS")):
+        shutil.copy(os.path.join(HERE, "auto", "third_party", part, name), os.path.join(PKG, "licenses", part + "-" + name))
+    manifest.write_manifest(CONF, os.path.join(PKG, "ManifestFile.ini"))
+    print("package folder %s (%d kB)" % (PKG, sum(os.path.getsize(f) for f in glob.glob(PKG + "/**/*.*", recursive=True)) // 1024))
+
+
+def usb(letters):
+    """build/usb: the one file for a USB stick, with the app and its icons"""
+    out = os.path.join(OUT, "usb")
+    shutil.rmtree(out, ignore_errors=True)
+    subprocess.check_call([sys.executable, os.path.join(HERE, "ihu", "vbf.py"), "pack", PKG, out, "--sw-version", letters, "--app-version", CONF["VersionName"]])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (1, 3) or sys.argv[1:2] not in ([], ["usb"]) or (sys.argv[1:] and not re.fullmatch("[A-Z]{2}", sys.argv[2])):
+        sys.exit(__doc__)
+    package()
+    if sys.argv[1:]: usb(sys.argv[2])
