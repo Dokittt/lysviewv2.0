@@ -34,6 +34,8 @@ This is a personal project, updated for what its author wants to use. There is n
 
 * A Volvo with an **IHU 3.2** head unit, with CarPlay already enabled for an iPhone, or an Android phone with Android Auto. With any other CarPlay program than the one it was made
   for, Lysview changes nothing and says so.
+  **The IHU 3.0 is not supported yet**: there Lysview leaves CarPlay, Android Auto and the driver display alone. For Android Auto on a 3.0, use aaayd's
+  [Android Auto+](https://github.com/aaayd/SPAppstore-Repo).
 * A USB stick formatted as **FAT32**.
 * A computer with Python 3.9 or newer and an internet connection.
 
@@ -49,7 +51,7 @@ pip install ziglang pillow certifi
 python build.py usb AA
 ```
 
-This makes one file, `build/usb/Lysview_v2.0.0.vbf`.
+This makes one file, `build/usb/Lysview_v2.0.1.vbf`.
 
 `AA` are the version letters: two capital letters. The car skips a file whose letters it already has, so **use higher ones for
 every new file** (`AB`, `AC`, ... `BA`). Other community apps installed from USB can use the same part number (31667039), so also

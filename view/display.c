@@ -410,6 +410,7 @@ void display_show(int what)                            /* 0: off, 2: the iPhone'
 {
   if (!what) { wanted = 0; return; }
   if (display_state > 0 || android_map()) return;
+  if (!dll_load("libomxr_core.dll")) { display_state = DISPLAY_NONE; return; }      /* an IHU 3.0: another chip, whose addresses are not these. Nothing of it is touched */
   wanted = what;
   display_state = what;
   if (!thread_start("driver display", show_thread, 0, 0, 250)) display_state = DISPLAY_NONE;
