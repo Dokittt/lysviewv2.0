@@ -39,6 +39,18 @@ This is a personal project, updated for what its author wants to use. There is n
 * A USB stick formatted as **FAT32**.
 * A computer with Python 3.9 or newer and an internet connection.
 
+## Install it with Homebrew
+
+The easy way, if the car has [Homebrew](https://github.com/aaayd/SPAppstore), aaayd's app store for these head units:
+
+1. In Homebrew, open **Repositories**, tap **Add repository** and type `Zephyre195/lysviewv2.0`.
+2. Open **Apps**, choose **Lysview** and tap **Install**. New versions show up there as an update.
+
+* **If Lysview was installed from a USB stick**, Homebrew leaves it alone. Remove it from the car first, then install it in Homebrew.
+* The app **QwenPlay** from another repository has the same app number as Lysview. A car can have only one of the two, and Homebrew may offer one as an update of the other: do not take it.
+
+The rest of this page builds a file for a USB stick instead, for a car without Homebrew.
+
 ## 1. Build the file for the USB stick
 
 Download this repository (**Code**, **Download ZIP**, then unpack it) or clone it. In its folder:
@@ -51,7 +63,7 @@ pip install ziglang pillow certifi
 python build.py usb AA
 ```
 
-This makes one file, `build/usb/Lysview_v2.0.1.vbf`.
+This makes one file, `build/usb/Lysview_v2.0.2.vbf`.
 
 `AA` are the version letters: two capital letters. The car skips a file whose letters it already has, so **use higher ones for
 every new file** (`AB`, `AC`, ... `BA`). Other community apps installed from USB can use the same part number (31667039), so also

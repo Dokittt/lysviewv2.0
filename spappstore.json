@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "name": "Lysview",
+  "apps": [
+    {
+      "id": "0x000000B9",
+      "name": "Lysview",
+      "version": "2.0.2",
+      "versionCode": 13,
+      "summary": "CarPlay and Android Auto in full view, with a dashboard: the car, weather, fuel prices, browser. The driver display is work in progress. At your own risk.",
+      "author": "Zephyre195",
+      "url": "packages/0x000000B9-2.0.2.zip",
+      "size": 2415359,
+      "sha256": "338ec07c08c99d28befa5b035ce9f23c5a60661b13efbe0482d6614af27ef286",
+      "ihu": [
+        "3.2"
+      ],
+      "icon": "images/0x000000B9.png"
+    }
+  ]
+}

@@ -107,40 +107,11 @@ def auto_program():
     return tc.link("Auto.exe", objects, ["coredll"])
 
 
-def curve(*points, steps=24):
-    """a smooth line through the points (Catmull-Rom)"""
-    p, out = [points[0], *points, points[-1]], []
-    for i in range(1, len(p) - 2):
-        for n in range(steps):
-            t = n / steps
-            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3) for a, b, c, e in zip(p[i - 1], p[i], p[i + 1], p[i + 2])))
-    return out + [points[-1]]
-
-
 def icon(side, share):
-    """the app: a car from the front, in white on glossy black. share: how much of the canvas it takes"""
-    k, n = 8, 128
-    edge = Image.new("L", (n * k, n * k))
-    ImageDraw.Draw(edge).rounded_rectangle([0, 0, n * k - 1, n * k - 1], 30 * k, fill=255)
-    down = Image.linear_gradient("L").resize((n * k, n * k))
-    pic = Image.composite(Image.new("RGB", down.size, "#141416"), Image.new("RGB", down.size, "#77777d"), down.point(lambda v: min(255, v * 2))).convert("RGBA")
-    d = ImageDraw.Draw(pic)
-    d.polygon([(x * k, y * k) for x, y in curve((0, 62), (64, 70), (128, 62)) + [(128, 128), (0, 128)]], fill="#111113")      # the shine ends here
-    big = lambda *p: [(x * k, y * k) for x, y in p]
-    both = lambda *p: list(p) + [(128 - x, y) for x, y in reversed(p)]
-    white = "#ffffff"
-    d.polygon(big(*both((28, 64), (36, 57), (44, 38), (50, 34))), fill=white)                       # roof and pillars
-    d.polygon(big(*both((42, 56), (49, 40), (52, 39))), fill="#38383c")                             # windscreen
-    for m in (lambda x: x, lambda x: 128 - x): d.polygon(big(*[(m(x), y) for x, y in ((21, 49), (32, 49), (35, 57), (24, 56))]), fill=white)      # mirrors
-    d.rounded_rectangle([24 * k, 57 * k, 104 * k, 88 * k], 9 * k, fill=white)
-    for x in (27, 86): d.rounded_rectangle([x * k, 80 * k, (x + 15) * k, 97 * k], 4 * k, fill=white)      # tyres
-    for m in (lambda x: x, lambda x: 128 - x): d.polygon(big(*[(m(x), y) for x, y in ((30, 64), (46, 69), (44, 74), (32, 72))]), fill="#111113")      # lamps
-    d.rounded_rectangle([50 * k, 69 * k, 78 * k, 74 * k], 2 * k, fill="#111113")
-    d.rounded_rectangle([42 * k, 79 * k, 86 * k, 83 * k], 2 * k, fill="#111113")
-    pic.putalpha(edge)
+    """the app: art/icon.png, which is art/icon.svg as a browser draws it. share: how much of the canvas it takes"""
     inner = round(side * share)
     canvas = Image.new("RGBA", (side, side))
-    canvas.paste(pic.resize((inner, inner), Image.LANCZOS), ((side - inner) // 2,) * 2)
+    canvas.paste(Image.open(os.path.join(HERE, "art", "icon.png")).convert("RGBA").resize((inner, inner), Image.LANCZOS), ((side - inner) // 2,) * 2)
     return canvas
 
 
