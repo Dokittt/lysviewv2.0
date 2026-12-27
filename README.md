@@ -44,7 +44,15 @@ This is a personal project, updated for what its author wants to use. There is n
 The easy way, if the car has [Homebrew](https://github.com/aaayd/SPAppstore), aaayd's app store for these head units:
 
 1. In Homebrew, open **Repositories**, tap **Add repository** and type `Zephyre195/lysviewv2.0`.
-2. Open **Apps**, choose **Lysview** and tap **Install**. New versions show up there as an update.
+2. Open **Apps**, choose one of these and tap **Install**. New versions show up there as an update.
+
+| App | |
+|---|---|
+| **Lysview** | all of the above |
+| **[Lysview CarPlay](carplay/README.md)** | CarPlay in full view, and nothing else |
+
+Install one of the two, not both: they use the same parts of the car's CarPlay.
+
 
 * **If Lysview was installed from a USB stick**, Homebrew leaves it alone. Remove it from the car first, then install it in Homebrew.
 * The app **QwenPlay** from another repository has the same app number as Lysview. A car can have only one of the two, and Homebrew may offer one as an update of the other: do not take it.

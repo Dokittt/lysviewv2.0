@@ -4,6 +4,7 @@
   python build.py            build/pkg: the app folder as it sits on the unit
   python build.py usb <XX>   the same, then build/usb: the VBF for a USB stick. XX: two capital letters,
                              higher than any that were installed before
+  python build.py carplay [usb <XX>]   the same for Lysview CarPlay (carplay/), in build/carplay
 
 Needs `pip install ziglang pillow certifi`."""
 import glob
@@ -23,9 +24,11 @@ import manifest  # noqa: E402
 import toolchain  # noqa: E402
 
 SDK = os.path.join(HERE, "ihu", "openihu")
-OUT = os.path.join(HERE, "build")
+ONLY = sys.argv[1:2] == ["carplay"]                       # Lysview CarPlay: the window and CarPlay of view/, nothing else
+APP = os.path.join(HERE, "carplay") if ONLY else HERE
+OUT = os.path.join(HERE, "build", "carplay") if ONLY else os.path.join(HERE, "build")
 PKG = os.path.join(OUT, "pkg")
-CONF = manifest.read_conf(os.path.join(HERE, "app.conf"))
+CONF = manifest.read_conf(os.path.join(APP, "app.conf"))
 
 
 def compile_all(cc, flags, sources, objdir):
@@ -48,8 +51,17 @@ def program():
     tc = toolchain.Ihu(SDK, OUT)
     view, web = os.path.join(HERE, "view"), os.path.join(HERE, "web")
     tc.imports("coredll", [os.path.join(SDK, "spec", "coredll.spec"), os.path.join(view, "coredll_more.spec")])
-    flags = tc.cflags + ["-Wall", "-Wextra", "-Wframe-larger-than=3900", "-I" + os.path.join(HERE, "ihu", "libc"), "-ffile-prefix-map=%s=." % HERE, '-DAPP_VERSION="%s"' % CONF["VersionName"]]
+    flags = tc.cflags + ["-Wall", "-Wextra", "-Wframe-larger-than=3900", "-I" + os.path.join(HERE, "ihu", "libc"), "-ffile-prefix-map=%s=." % HERE, '-DAPP_VERSION="%s"' % CONF["VersionName"], '-DAPP_NAME="%s"' % CONF["ApplicationName"]]
     exes = []
+    if ONLY:
+        tc.cxx_imports("qt", os.path.join(view, "qt.imports"))
+        objdir = os.path.join(OUT, "view")
+        shutil.rmtree(objdir, ignore_errors=True); os.makedirs(objdir)
+        flags += ["-DCARPLAY_ONLY", "-I" + view]
+        parts = lambda *names: [os.path.join(view, n) for n in names]
+        objects = compile_all(tc.cc, flags, parts("carplay.c", "h264.c", "screen.c", "start.c", "util.c", "video.c") + [os.path.join(APP, "none.c")], objdir) \
+            + compile_all(tc.cc, flags + ["-mfpu=neon"], parts("convert.c"), objdir) + compile_all(tc.cxx, flags + tc.cxxflags, parts("main.cpp", "shell.cpp"), objdir)
+        return [tc.link(CONF["ViewProcess"], objects, ["coredll", "qt"])]
     # FFmpeg's H.264 decoder for CarPlay's map behind the wheel, unchanged, and what stands in for the rest of FFmpeg. Its files are those Auto.exe uses too
     soft, ff = os.path.join(HERE, "h264"), os.path.join(HERE, "auto", "third_party", "ffmpeg")
     decoder = [f for f in sorted(glob.glob(ff + "/lib*/*.c") + glob.glob(ff + "/lib*/arm/*.[cS]")) if not f.endswith(("_template.c", "/neon.S", "/asm.S"))] + [os.path.join(soft, "decoder.c"), os.path.join(soft, "back.S")]
@@ -111,32 +123,34 @@ def icon(side, share):
     """the app: art/icon.png, which is art/icon.svg as a browser draws it. share: how much of the canvas it takes"""
     inner = round(side * share)
     canvas = Image.new("RGBA", (side, side))
-    canvas.paste(Image.open(os.path.join(HERE, "art", "icon.png")).convert("RGBA").resize((inner, inner), Image.LANCZOS), ((side - inner) // 2,) * 2)
+    canvas.paste(Image.open(os.path.join(APP, "art", "icon.png")).convert("RGBA").resize((inner, inner), Image.LANCZOS), ((side - inner) // 2,) * 2)
     return canvas
 
 
 def package():
     exes = program()
     shutil.rmtree(PKG, ignore_errors=True)
-    shutil.copytree(os.path.join(HERE, "qml"), os.path.join(PKG, "qml"))
+    shutil.copytree(os.path.join(APP, "qml"), os.path.join(PKG, "qml"))
     for name, side, share in (("app_pane", 84, 0.68), ("icon", 84, 0.68), ("mini", 80, 0.8), ("tile_icon", 176, 0.8)):
         icon(side, share).save(os.path.join(PKG, name + ".png"))
-    for path in glob.glob(os.path.join(HERE, "art", "icons", "*.png")):      # white, and dark for the day
+    for path in [] if ONLY else glob.glob(os.path.join(HERE, "art", "icons", "*.png")):      # white, and dark for the day
         line, name = Image.open(path).convert("RGBA"), os.path.basename(path)[:-4]
         line.save(os.path.join(PKG, "qml", name + ".png"))
         day = Image.new("RGBA", line.size, "#14161a"); day.putalpha(line.getchannel("A")); day.save(os.path.join(PKG, "qml", name + "-day.png"))
     for exe in exes:
         shutil.copy(exe, PKG)
-    shutil.copytree(os.path.join(HERE, "auto", "assets"), os.path.join(PKG, "auto"))
-    shutil.copy(os.path.join(HERE, "view", "gauge.png"), PKG)      # the letters of view/gauge.c
-    shutil.copy(certifi.where(), os.path.join(PKG, "ca.pem"))      # Mozilla's list of who may vouch for a web site
+    if not ONLY:
+        shutil.copytree(os.path.join(HERE, "auto", "assets"), os.path.join(PKG, "auto"))
+        shutil.copy(os.path.join(HERE, "view", "gauge.png"), PKG)      # the letters of view/gauge.c
+        shutil.copy(certifi.where(), os.path.join(PKG, "ca.pem"))      # Mozilla's list of who may vouch for a web site
     os.makedirs(os.path.join(PKG, "licenses"))
     shutil.copy(os.path.join(HERE, "LICENSE"), os.path.join(PKG, "licenses", "GPL-2.0.txt"))
     shutil.copy(os.path.join(HERE, "ihu", "openihu", "LICENSE"), os.path.join(PKG, "licenses", "openihu.txt"))
-    shutil.copy(os.path.join(HERE, "NOTICE.txt"), os.path.join(PKG, "licenses"))
-    shutil.copy(os.path.join(HERE, "auto", "LICENSE"), os.path.join(PKG, "licenses", "GPL-3.0 (Auto.exe).txt"))
-    shutil.copy(os.path.join(HERE, "auto", "THIRD-PARTY.md"), os.path.join(PKG, "licenses", "Auto.exe third party.md"))
-    for part, name in (("bearssl", "LICENSE.txt"), ("ffmpeg", "COPYING.LGPLv2.1"), ("ffmpeg", "CREDITS")):
+    shutil.copy(os.path.join(APP, "NOTICE.txt"), os.path.join(PKG, "licenses"))
+    if not ONLY:
+        shutil.copy(os.path.join(HERE, "auto", "LICENSE"), os.path.join(PKG, "licenses", "GPL-3.0 (Auto.exe).txt"))
+        shutil.copy(os.path.join(HERE, "auto", "THIRD-PARTY.md"), os.path.join(PKG, "licenses", "Auto.exe third party.md"))
+    for part, name in () if ONLY else (("bearssl", "LICENSE.txt"), ("ffmpeg", "COPYING.LGPLv2.1"), ("ffmpeg", "CREDITS")):
         shutil.copy(os.path.join(HERE, "auto", "third_party", part, name), os.path.join(PKG, "licenses", part + "-" + name))
     manifest.write_manifest(CONF, os.path.join(PKG, "ManifestFile.ini"))
     print("package folder %s (%d kB)" % (PKG, sum(os.path.getsize(f) for f in glob.glob(PKG + "/**/*.*", recursive=True)) // 1024))
@@ -150,7 +164,8 @@ def usb(letters):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (1, 3) or sys.argv[1:2] not in ([], ["usb"]) or (sys.argv[1:] and not re.fullmatch("[A-Z]{2}", sys.argv[2])):
+    args = sys.argv[2:] if ONLY else sys.argv[1:]
+    if args and not (len(args) == 2 and args[0] == "usb" and re.fullmatch("[A-Z]{2}", args[1])):
         sys.exit(__doc__)
     package()
-    if sys.argv[1:]: usb(sys.argv[2])
+    if args: usb(args[1])

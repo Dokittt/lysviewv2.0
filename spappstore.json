@@ -16,6 +16,21 @@
         "3.2"
       ],
       "icon": "images/0x000000B9.png"
+    },
+    {
+      "id": "0x000000CE",
+      "name": "Lysview CarPlay",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "summary": "CarPlay in full view and nothing else. Opens by itself with the iPhone. Not tried in a car yet: at your own risk. Install this or Lysview, not both.",
+      "author": "Zephyre195",
+      "url": "packages/0x000000CE-1.0.0.zip",
+      "size": 390597,
+      "sha256": "d3e9aa1daaaef9ebe60b311e7a7bf490e2c6ef06c29fe15d405b46295454953b",
+      "ihu": [
+        "3.2"
+      ],
+      "icon": "images/0x000000CE.png"
     }
   ]
 }
