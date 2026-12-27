@@ -19,14 +19,10 @@ It has:
 > [!CAUTION]
 > **Installing unofficial software can permanently damage your car's head unit.** This software is provided as is, with no
 > warranty. You use it entirely at your own risk, and the authors accept no responsibility for any damage.
->
-> Its CarPlay, wheel map and browser code has run in **one car** (an IHU 3.2). **This version has not been tried in a car yet**, and Android Auto has never run in this
-> form in one: see [what has been tried](#what-has-been-tried).
 
 > [!WARNING]
-> **The driver display is work in progress.** In that car an earlier version showed the map for a few minutes, then froze, and CarPlay stopped with it. Once the head
-> unit restarted while the map was turned on and off. The cause of the freeze that was found has been changed since, but that is not yet tried in a car. It is off
-> until you turn it on. If anything goes wrong, turn it off.
+> **The driver display is work in progress.** It can stutter, freeze or stop CarPlay, and the head unit may restart. It is off until you turn it on. If anything goes
+> wrong, turn it off.
 
 This is a personal project, updated for what its author wants to use. There is no promise of support, of fixes or of further versions.
 
@@ -148,18 +144,6 @@ player, and shows it through a decoder of its own. Before it writes anything, it
 made for by a checksum. The iPhone's map comes from the same program: a small piece of code in its memory asks the iPhone for the second picture that CarPlay has for a car's
 instrument cluster ([view/inside.c](view/inside.c)). All of it is in memory, and a restart of the head unit removes it. The browser ([web/main.cpp](web/main.cpp)) is a program of its own, so a page that ends it does not end
 CarPlay. So is Android Auto ([auto/](auto/README.md)).
-
-## What has been tried
-
-| | |
-|---|---|
-| Weather, fuel prices, and the car's own position for them | on a computer only |
-| CarPlay in full view, touches, the browser | in one car, with earlier versions of the same code |
-| CarPlay's map behind the wheel | in one car: it worked for a few minutes, then froze, and CarPlay stopped. Changed since, not yet tried |
-| The iPhone's map decoded on the processor, and in memory of its own | on a computer only |
-| 60 pictures a second | in another owner's car, in CarPlay Core |
-| Android Auto+ | in cars, as an app of its own. **Not in this form**: here its sound, microphone and song lines go through Lysview |
-| The car's page, miles behind the wheel, messages, light and dark, opening in full view by itself, coming back after the camera, starting with the car | not in a car yet, only on a PC |
 
 ## Licence
 
