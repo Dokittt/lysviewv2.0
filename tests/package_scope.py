@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """Verify the D05 runtime package keeps only the live QML dependency closure."""
 import ast
 from pathlib import Path

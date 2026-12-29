@@ -1,3 +1,4 @@
+// Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 #include "draw_watch.h"
 #include <cassert>
 #include <climits>

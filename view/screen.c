@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* screen.c - the iPhone's picture, two OpenGL ES 2 textures (brightness, and colour in pairs), Android Auto's, the same, or the browser's, one, drawn over Qt's own drawing.
  *
  * It runs inside Qt's afterRendering signal, with Qt's context current, and leaves every setting as it was. The

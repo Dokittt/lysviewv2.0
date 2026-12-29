@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* video.c - the unit's own H.264 decoder (Renesas OpenMAX IL, libomxr_core.dll), used the way the unit's DecoderFilterH264.dll
  * uses it, and the pictures it makes. From SensusAuto, whose decoder this is.
  *

@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* main.cpp - Lysview's page (Lysview.exe), started by QtArbiter when the tile is opened.
  *
  * It registers with the unit under the ID on its command line (args.h), shows qml\main.qml with the unit's own Qt 5.1, answers

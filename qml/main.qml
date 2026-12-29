@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 // Lysview Dual 2.0.2-D05, private offline stability-review build.
 //
 // The window covers all 768 x 1024 pixels, see-through; view/shell.cpp sets the properties below. 748 x 856 of it are the app's in

@@ -1,3 +1,4 @@
+// Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* Lysview Dual D01 - validate the two interleaved NV12 planes before copying.
  * GPL-2.0. All offsets are in bytes. The target has 32-bit unsigned ints. */
 #pragma once

@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 import sys, pathlib, subprocess
 a=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(a/'ihu')); import toolchain as t
 out=pathlib.Path('check');out.mkdir(exist_ok=True)

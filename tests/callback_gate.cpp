@@ -1,3 +1,4 @@
+// Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 #include "view/callback_gate.h"
 #include <atomic>
 #include <cassert>

@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* shell.cpp - the app's dealings with the unit's HMI: where on the screen it may draw, and when. Also what goes
  * between the page (qml/) and the rest: the buttons, and how things stand.
  *

@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """Run each actual shut() against a simulated non-tunnelled OMX component.
 Arguments: original 2.0.2 source directory, D04 Source.zip. No hardware or real OMX.
 """

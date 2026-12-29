@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* unit.h - what the files of Lysview share. Everything here is C; the window is C++ (shell.cpp). */
 #pragma once
 #include <ihu/ihu.h>

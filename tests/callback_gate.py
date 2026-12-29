@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """Exercise decoder callback shutdown and reconnect fencing without device I/O."""
 from pathlib import Path
 from subprocess import run

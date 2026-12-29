@@ -1,3 +1,4 @@
+// Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* GPL-2.0. Only the render thread consumes refresh requests.
  * A missing frame cannot consume the request. Never count an old image as new. */
 #pragma once

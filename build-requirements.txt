@@ -1,2 +1,3 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 ziglang==0.14.1
 Pillow==13.0.0

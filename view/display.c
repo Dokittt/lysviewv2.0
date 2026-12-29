@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* display.c - the driver display: which part of the unit's screens the car's own map behind the wheel is, and drawing over it.
  *
  * The unit's display chip (Renesas R-Car H2, "DU") has three outputs. Each shows layers ("planes"), and for each plane its registers say

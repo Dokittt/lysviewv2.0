@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* map.c - the iPhone's own map for the driver display: puts inside.c into the unit's DiPO.exe, takes from there what the iPhone sends for a
  * second screen, and gives it to a decoder of its own (map_video.c). display.c draws what comes out. See inside.c for how the iPhone is asked.
  *

@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """Exercise the actual draw routine with synthetic frames and recorded GL calls."""
 from pathlib import Path
 import subprocess as sp, tempfile

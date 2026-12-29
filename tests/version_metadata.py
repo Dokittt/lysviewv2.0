@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """Verify the D05 display version and generated package manifest without building binaries."""
 from pathlib import Path
 import re

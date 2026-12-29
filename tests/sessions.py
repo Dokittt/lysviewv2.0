@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """Exercise two copies of the production frame pool with virtual time. No device I/O."""
 from pathlib import Path
 from tempfile import TemporaryDirectory

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """Lysview - builds the car app.
 
   python build.py            build/pkg: the app folder as it sits on the unit

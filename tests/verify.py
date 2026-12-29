@@ -1,3 +1,4 @@
+# Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 """D03-derived host tests for D05, using synthetic buffers only."""
 from pathlib import Path
 import subprocess as sp, tempfile, re

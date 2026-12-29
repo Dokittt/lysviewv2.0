@@ -1,3 +1,4 @@
+// Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* Keep decoder callbacks from touching per-handle state after shutdown or across a reopen. */
 #pragma once
 

@@ -1,3 +1,4 @@
+// Added for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* GPL-2.0. Monitor new decoded pictures without matching GL submissions.
  * Quiet static images never trigger recovery. Only request one redraw per stall.
  * A GL submission is not proof of physical presentation. */

@@ -1,3 +1,4 @@
+// Modified for Lysview Dual D05 by Armağan Öztürk on 2026-12-29. See D05-NOTICES.md.
 /* android.c - Android Auto: starts and ends auto\src (Auto.exe), and carries things between it and the page.
  *
  * It is a program of its own (../auto/README.md). The unit gives its sound, its microphone and the lines on the driver display only to a program
